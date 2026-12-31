@@ -1,0 +1,253 @@
+.pc-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 20px;
+  background: linear-gradient(135deg, #001628, #003b5c, #0077b6);
+  position: relative;
+  overflow: hidden;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.pc-login-background {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pc-login-circle {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pc-circle-one {
+  width: 600px;
+  height: 600px;
+  top: -250px;
+  right: -150px;
+}
+
+.pc-circle-two {
+  width: 450px;
+  height: 450px;
+  bottom: -200px;
+  left: -100px;
+}
+
+.pc-login-container {
+  width: 100%;
+  max-width: 440px;
+  position: relative;
+  z-index: 1;
+}
+
+.pc-login-brand {
+  text-align: center;
+  color: #fff;
+  margin-bottom: 30px;
+}
+
+.pc-login-logo {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 18px;
+  font-size: 28px;
+  color: #42d4f5;
+}
+
+.pc-login-brand h1 {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin: 0;
+}
+
+.pc-login-brand h1 span {
+  color: #42d4f5;
+}
+
+.pc-login-brand p {
+  font-size: 10px;
+  letter-spacing: 3px;
+  margin-top: 9px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.pc-login-card {
+  background: #fff;
+  border-radius: 18px;
+  padding: 38px 35px;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.25);
+}
+
+.pc-login-heading {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.pc-login-security-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: #e8f8fd;
+  color: #009cc9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 17px;
+  font-size: 21px;
+}
+
+.pc-login-heading h2 {
+  font-size: 25px;
+  color: #102d40;
+  margin: 0 0 9px;
+}
+
+.pc-login-heading p {
+  color: #81909a;
+  font-size: 13px;
+  margin: 0;
+}
+
+.pc-login-field {
+  margin-bottom: 21px;
+}
+
+.pc-login-field label {
+  display: block;
+  color: #263e4c;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 9px;
+}
+
+.pc-login-input {
+  height: 49px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border: 1px solid #dce5eb;
+  border-radius: 9px;
+  background: #fbfdfe;
+  color: #82939e;
+  transition: 0.2s;
+}
+
+.pc-login-input:focus-within {
+  border-color: #00a8d6;
+  box-shadow: 0 0 0 3px rgba(0, 168, 214, 0.1);
+}
+
+.pc-login-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #18394b;
+  font-size: 14px;
+}
+
+.pc-login-input input::placeholder {
+  color: #a8b4bc;
+}
+
+.pc-password-toggle {
+  border: none;
+  background: transparent;
+  color: #82939e;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+}
+
+.pc-login-error {
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  background: #fff0f0;
+  border: 1px solid #ffd1d1;
+  border-radius: 8px;
+  color: #c03939;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.pc-login-submit {
+  width: 100%;
+  height: 50px;
+  border: none;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #009ac7, #0077b6);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  transition: 0.2s;
+}
+
+.pc-login-submit:hover:not(:disabled) {
+  background: linear-gradient(90deg, #007fa9, #005f96);
+  transform: translateY(-1px);
+}
+
+.pc-login-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.pc-login-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #8798a2;
+  font-size: 12px;
+  margin-top: 25px;
+}
+
+.pc-login-footer svg {
+  color: #00a0ca;
+}
+
+.pc-login-copyright {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 11px;
+  margin-top: 25px;
+}
+
+@media (max-width: 480px) {
+  .pc-login-page {
+    padding: 25px 15px;
+  }
+
+  .pc-login-card {
+    padding: 30px 22px;
+  }
+
+  .pc-login-brand h1 {
+    font-size: 24px;
+  }
+
+  .pc-login-heading h2 {
+    font-size: 22px;
+  }
+}

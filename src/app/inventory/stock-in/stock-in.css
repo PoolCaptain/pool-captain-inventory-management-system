@@ -1,0 +1,386 @@
+.stock-in-page {
+  width: 100%;
+  color: #172b42;
+}
+
+.stock-in-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+
+.stock-in-breadcrumb {
+  color: #8795a7;
+  font-size: 12px;
+  margin-bottom: 9px;
+}
+
+.stock-in-breadcrumb span {
+  margin: 0 7px;
+}
+
+.stock-in-heading h1 {
+  font-size: 27px;
+  margin: 0 0 7px;
+}
+
+.stock-in-heading p {
+  color: #8492a5;
+  font-size: 13px;
+  margin: 0;
+}
+
+.stock-in-heading-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: #e8f6fd;
+  color: #008acb;
+  font-size: 21px;
+}
+
+.stock-in-card {
+  background: #fff;
+  border: 1px solid #e8edf2;
+  border-radius: 10px;
+  margin-bottom: 22px;
+  overflow: hidden;
+}
+
+.stock-in-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 21px 23px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.stock-in-card-heading h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.stock-in-card-heading p {
+  color: #8996a7;
+  font-size: 12px;
+  margin: 0;
+}
+
+.stock-in-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  padding: 23px;
+}
+
+.stock-in-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.stock-in-field label {
+  color: #35495e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stock-in-field label svg {
+  color: #008acb;
+  margin-right: 6px;
+}
+
+.stock-in-field label span {
+  color: #e34e4e;
+}
+
+.stock-in-field input,
+.stock-in-field select,
+.stock-in-field textarea {
+  width: 100%;
+  border: 1px solid #dfe5ec;
+  border-radius: 6px;
+  padding: 11px 12px;
+  color: #263b52;
+  background: #fff;
+  outline: none;
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.stock-in-field input:focus,
+.stock-in-field select:focus,
+.stock-in-field textarea:focus {
+  border-color: #008acb;
+}
+
+.stock-in-field textarea {
+  resize: vertical;
+}
+
+.stock-in-products-heading {
+  min-height: 82px;
+}
+
+.stock-in-add-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #eaf6fc;
+  color: #008acb;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stock-in-add-line:hover {
+  background: #d9effb;
+}
+
+.stock-in-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.stock-in-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+}
+
+.stock-in-table th {
+  text-align: left;
+  background: #f8fafc;
+  color: #8391a2;
+  font-size: 11px;
+  padding: 14px 15px;
+  white-space: nowrap;
+}
+
+.stock-in-table td {
+  padding: 14px 15px;
+  border-top: 1px solid #edf0f4;
+  vertical-align: middle;
+}
+
+.stock-in-table td select,
+.stock-in-table td input {
+  width: 100%;
+  min-width: 90px;
+  border: 1px solid #dfe5ec;
+  border-radius: 5px;
+  padding: 9px;
+  outline: none;
+  font-size: 11px;
+  color: #263b52;
+  background: #fff;
+}
+
+.stock-in-table td:first-child {
+  min-width: 250px;
+}
+
+.stock-in-table td select:focus,
+.stock-in-table td input:focus {
+  border-color: #008acb;
+}
+
+.stock-in-sku {
+  font-size: 10px;
+  color: #75869a;
+  white-space: nowrap;
+}
+
+.stock-in-line-total {
+  color: #263b52;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.stock-in-remove-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  border: none;
+  border-radius: 5px;
+  background: #fff0f0;
+  color: #d34e4e;
+  cursor: pointer;
+}
+
+.stock-in-remove-line:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stock-in-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.stock-in-bottom-grid .stock-in-card {
+  padding-bottom: 22px;
+}
+
+.stock-in-bottom-grid .stock-in-field {
+  padding: 22px;
+}
+
+.stock-in-summary {
+  background: #fff;
+  border: 1px solid #e8edf2;
+  border-radius: 10px;
+  padding: 22px;
+}
+
+.stock-in-summary h2 {
+  font-size: 16px;
+  margin: 0 0 22px;
+}
+
+.stock-in-summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 17px;
+  color: #8391a2;
+  font-size: 12px;
+}
+
+.stock-in-summary-row strong {
+  color: #263b52;
+}
+
+.stock-in-summary-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 18px;
+  margin-top: 8px;
+  border-top: 1px solid #edf0f4;
+}
+
+.stock-in-summary-total span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stock-in-summary-total strong {
+  font-size: 20px;
+  color: #008acb;
+}
+
+.stock-in-submit {
+  width: 100%;
+  border: none;
+  border-radius: 7px;
+  background: #008acb;
+  color: #fff;
+  padding: 13px;
+  margin-top: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stock-in-submit:hover {
+  background: #006fa8;
+}
+
+.stock-in-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.stock-in-submit-note {
+  text-align: center;
+  color: #8996a7;
+  font-size: 10px;
+  line-height: 1.6;
+  margin: 12px 0 0;
+}
+
+.stock-in-success {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #e9f8ef;
+  border: 1px solid #c9efd7;
+  color: #218b50;
+  padding: 13px 15px;
+  border-radius: 7px;
+  font-size: 12px;
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+
+.stock-in-error,
+.stock-in-warning {
+  padding: 13px 15px;
+  border-radius: 7px;
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+
+.stock-in-error {
+  background: #fff0f0;
+  border: 1px solid #ffd5d5;
+  color: #c74343;
+}
+
+.stock-in-warning {
+  background: #fff8e8;
+  border: 1px solid #f3e1b6;
+  color: #a77920;
+}
+
+.stock-in-loading {
+  padding: 50px;
+  text-align: center;
+  color: #8290a2;
+  font-size: 13px;
+}
+
+@media (max-width: 950px) {
+  .stock-in-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .stock-in-heading {
+    align-items: flex-start;
+  }
+
+  .stock-in-heading h1 {
+    font-size: 23px;
+  }
+
+  .stock-in-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stock-in-card-heading {
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .stock-in-products-heading {
+    flex-direction: column;
+  }
+
+  .stock-in-add-line {
+    width: 100%;
+    justify-content: center;
+  }
+}

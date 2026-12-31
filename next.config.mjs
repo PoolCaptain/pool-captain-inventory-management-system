@@ -1,8 +1,15 @@
 /** @type {import('next').NextConfig} */
+
 const nextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  reactStrictMode: true,
+
+  images: {
+    formats: ["image/avif", "image/webp"],
+
+    minimumCacheTTL: 86400,
+
+    dangerouslyAllowSVG: false,
+  },
 };
 
 export default nextConfig;
