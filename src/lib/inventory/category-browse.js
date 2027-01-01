@@ -1,11 +1,12 @@
 import "server-only";
 
-import mongoose from "mongoose";
-
 import connectInventoryDB from "@/lib/inventory/mongodb";
 
 import Product from "@/models/inventory/Product";
 import Category from "@/models/inventory/Category";
+import Brand from "@/models/inventory/Brand";
+import Series from "@/models/inventory/Series";
+import Warehouse from "@/models/inventory/Warehouse";
 import InventoryBalance from "@/models/inventory/InventoryBalance";
 
 import {
@@ -15,12 +16,16 @@ import {
 export default async function getCategoryBrowseData(slug) {
   await connectInventoryDB();
 
-  if (!slug) {
+  const normalizedSlug = String(slug || "")
+    .trim()
+    .toLowerCase();
+
+  if (!normalizedSlug) {
     throw new Error("Category slug is required.");
   }
 
   // ======================================
-  // LOAD CATEGORY
+  // LOAD ACTIVE CATEGORIES
   // ======================================
 
   const allCategories = await Category.find({
@@ -29,24 +34,34 @@ export default async function getCategoryBrowseData(slug) {
     .select(
       "_id name slug parentCategory hierarchy sortOrder status"
     )
-    .sort({ sortOrder: 1, name: 1 })
+    .sort({
+      sortOrder: 1,
+      name: 1,
+    })
     .lean();
 
   const category = allCategories.find(
-    (item) => item.slug === slug
+    (item) =>
+      String(item.slug || "").trim().toLowerCase() ===
+      normalizedSlug
   );
 
   if (!category) {
+    console.error("CATEGORY BROWSE: Category not found", {
+      requestedSlug: normalizedSlug,
+      availableSlugs: allCategories.map(
+        (item) => item.slug
+      ),
+    });
+
     throw new Error("Category not found.");
   }
 
+  const categoryId = String(category._id);
+
   const children = allCategories.filter(
     (item) =>
-      String(
-        item.parentCategory?._id ||
-          item.parentCategory ||
-          ""
-      ) === String(category._id)
+      String(item.parentCategory || "") === categoryId
   );
 
   // ======================================
@@ -89,7 +104,10 @@ export default async function getCategoryBrowseData(slug) {
           },
           totalStock: {
             $sum: {
-              $ifNull: ["$balances.quantity", 0],
+              $ifNull: [
+                "$balances.quantity",
+                0,
+              ],
             },
           },
           reservedStock: {
@@ -107,7 +125,7 @@ export default async function getCategoryBrowseData(slug) {
     const summaryMap = new Map();
 
     children.forEach((child) => {
-      summaryMap.set(child._id.toString(), {
+      summaryMap.set(String(child._id), {
         productCount: 0,
         totalStock: 0,
         reservedStock: 0,
@@ -116,13 +134,16 @@ export default async function getCategoryBrowseData(slug) {
     });
 
     productStockRows.forEach((row) => {
-      const categoryId = row._id.category.toString();
+      const childId = String(row._id.category);
 
-      const summary = summaryMap.get(categoryId);
+      const summary = summaryMap.get(childId);
 
       if (!summary) return;
 
-      const totalStock = Number(row.totalStock || 0);
+      const totalStock = Number(
+        row.totalStock || 0
+      );
+
       const reservedStock = Number(
         row.reservedStock || 0
       );
@@ -139,7 +160,7 @@ export default async function getCategoryBrowseData(slug) {
 
     const subcategories = children.map((child) => ({
       ...child,
-      ...summaryMap.get(child._id.toString()),
+      ...summaryMap.get(String(child._id)),
     }));
 
     return serialize({
@@ -155,29 +176,7 @@ export default async function getCategoryBrowseData(slug) {
   // NORMAL CATEGORY
   // ======================================
 
-  let selectedCategories = [category];
-
-  let categoryIds = [category._id];
-
-  if (!category.parentCategory) {
-    const directChildren = allCategories.filter(
-      (item) =>
-        String(
-          item.parentCategory?._id ||
-            item.parentCategory ||
-            ""
-        ) === String(category._id)
-    );
-
-    selectedCategories = [
-      category,
-      ...directChildren,
-    ];
-
-    categoryIds = selectedCategories.map(
-      (item) => item._id
-    );
-  }
+  const categoryIds = [category._id];
 
   // ======================================
   // FETCH PRODUCTS
@@ -196,9 +195,17 @@ export default async function getCategoryBrowseData(slug) {
       "category",
       "name slug parentCategory hierarchy"
     )
-    .populate("brand", "name slug")
-    .populate("series", "name slug")
-    .sort({ name: 1 })
+    .populate(
+      "brand",
+      "name slug"
+    )
+    .populate(
+      "series",
+      "name slug"
+    )
+    .sort({
+      name: 1,
+    })
     .lean();
 
   const productIds = products.map(
@@ -220,7 +227,10 @@ export default async function getCategoryBrowseData(slug) {
       .select(
         "product warehouse quantity reservedQuantity"
       )
-      .populate("warehouse", "name code")
+      .populate(
+        "warehouse",
+        "name code"
+      )
       .lean();
   }
 
@@ -231,7 +241,7 @@ export default async function getCategoryBrowseData(slug) {
   const balanceMap = new Map();
 
   balances.forEach((balance) => {
-    const productId = balance.product.toString();
+    const productId = String(balance.product);
 
     let item = balanceMap.get(productId);
 
@@ -245,7 +255,9 @@ export default async function getCategoryBrowseData(slug) {
       balanceMap.set(productId, item);
     }
 
-    const quantity = Number(balance.quantity || 0);
+    const quantity = Number(
+      balance.quantity || 0
+    );
 
     const reserved = Number(
       balance.reservedQuantity || 0
@@ -258,7 +270,8 @@ export default async function getCategoryBrowseData(slug) {
       warehouseId: balance.warehouse?._id || null,
 
       warehouseName:
-        balance.warehouse?.name || "Unknown Warehouse",
+        balance.warehouse?.name ||
+        "Unknown Warehouse",
 
       warehouseCode:
         balance.warehouse?.code || "",
@@ -280,7 +293,7 @@ export default async function getCategoryBrowseData(slug) {
 
   const finalProducts = products.map((product) => {
     const balance = balanceMap.get(
-      product._id.toString()
+      String(product._id)
     );
 
     const stockQuantity =
@@ -299,7 +312,9 @@ export default async function getCategoryBrowseData(slug) {
     if (image?.key) {
       image = {
         ...image,
-        url: createSignedProductImageUrl(image.key),
+        url: createSignedProductImageUrl(
+          image.key
+        ),
       };
     } else {
       image = null;
@@ -326,7 +341,9 @@ export default async function getCategoryBrowseData(slug) {
   // HIERARCHY
   // ======================================
 
-  const hierarchy = (category.hierarchy || [])
+  const hierarchy = (
+    category.hierarchy || []
+  )
     .filter(
       (item) =>
         String(item.displayType || "").toUpperCase() !==
