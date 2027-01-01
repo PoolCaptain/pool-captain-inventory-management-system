@@ -1,6 +1,10 @@
+import Category from "@/models/inventory/Category";
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 
+import Series from "@/models/inventory/Series";
+import Product from "@/models/inventory/Product";
+import InventoryBalance from "@/models/inventory/InventoryBalance";
 import connectInventoryDB from "@/lib/inventory/mongodb";
 import { requirePermission } from "@/lib/auth/authorization";
 
@@ -8,9 +12,7 @@ import {
   createSignedProductImageUrl,
 } from "@/lib/inventory/product-images";
 
-import Product from "@/models/inventory/Product";
-import Category from "@/models/inventory/Category";
-import InventoryBalance from "@/models/inventory/InventoryBalance";
+
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
