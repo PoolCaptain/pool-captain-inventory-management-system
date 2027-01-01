@@ -1,98 +1,145 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   FaUsers,
+  FaUserCheck,
   FaUserPlus,
-  FaEdit,
   FaSearch,
+  FaSyncAlt,
+  FaEdit,
   FaTimes,
-  FaSave,
   FaSpinner,
-  FaSync,
-  FaUserShield,
-  FaKey,
   FaUnlock,
   FaLock,
-  FaCheckCircle,
-  FaExclamationTriangle,
+  FaCheck,
 } from "react-icons/fa";
 
 import "./users.css";
 
-const emptyForm = {
+const EMPTY_FORM = {
   name: "",
   email: "",
   phone: "",
   password: "",
   role: "",
+  status: "ACTIVE",
 };
 
-export default function UsersPage() {
-  const [users, setUsers] = useState([]);
-  const [roles, setRoles] = useState([]);
-  const [form, setForm] = useState(emptyForm);
-
-  const [editingUser, setEditingUser] = useState(null);
-  const [resetUser, setResetUser] = useState(null);
-
-  const [resetPassword, setResetPassword] = useState("");
+export default function UsersClient({ initialData }) {
+  const [users, setUsers] = useState(initialData?.users || []);
+  const [roles, setRoles] = useState(initialData?.roles || []);
 
   const [search, setSearch] = useState("");
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [resetting, setResetting] = useState(false);
 
-  const [showForm, setShowForm] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+
+  const [form, setForm] = useState(EMPTY_FORM);
 
   const [message, setMessage] = useState(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  const activeRoles = useMemo(
+    () => roles.filter((role) => role.status === "ACTIVE"),
+    [roles]
+  );
 
-  async function loadData() {
+  const activeUsers = users.filter(
+    (user) => user.status === "ACTIVE"
+  ).length;
+
+  const inactiveUsers = users.filter(
+    (user) => user.status !== "ACTIVE"
+  ).length;
+
+  const filteredUsers = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    if (!query) return users;
+
+    return users.filter((user) => {
+      const values = [
+        user.name,
+        user.email,
+        user.phone,
+        user.role?.name,
+        user.status,
+      ];
+
+      return values.some((value) =>
+        String(value || "").toLowerCase().includes(query)
+      );
+    });
+  }, [users, search]);
+
+  function showMessage(type, text) {
+    setMessage({ type, text });
+  }
+
+  async function loadUsers() {
+    setLoading(true);
+
     try {
-      setLoading(true);
-
       const [usersResponse, rolesResponse] = await Promise.all([
-        fetch("/api/inventory/users", { cache: "no-store" }),
-        fetch("/api/inventory/roles", { cache: "no-store" }),
+        fetch("/api/inventory/users", {
+          cache: "no-store",
+        }),
+        fetch("/api/inventory/roles", {
+          cache: "no-store",
+        }),
       ]);
 
       const usersData = await usersResponse.json();
       const rolesData = await rolesResponse.json();
 
       if (!usersResponse.ok || !usersData.success) {
-        throw new Error(usersData.message || "Unable to load users.");
+        throw new Error(
+          usersData.message || "Unable to load users."
+        );
       }
 
       if (!rolesResponse.ok || !rolesData.success) {
-        throw new Error(rolesData.message || "Unable to load roles.");
+        throw new Error(
+          rolesData.message || "Unable to load roles."
+        );
       }
 
-      setUsers(usersData.users || []);
+      const now = new Date();
+
+      setUsers(
+        (usersData.users || []).map((user) => ({
+          ...user,
+          isTemporarilyLocked:
+            Boolean(user.lockUntil) &&
+            new Date(user.lockUntil) > now,
+        }))
+      );
+
       setRoles(rolesData.roles || []);
     } catch (error) {
-      setMessage({
-        type: "error",
-        text: error.message,
-      });
+      showMessage("error", error.message);
     } finally {
       setLoading(false);
     }
   }
 
-  function openCreateForm() {
+  function openCreateModal() {
     setEditingUser(null);
-    setForm(emptyForm);
+
+    setForm({
+      ...EMPTY_FORM,
+      role: activeRoles[0]?._id || "",
+    });
+
+    setModalOpen(true);
     setMessage(null);
-    setShowForm(true);
   }
 
-  function openEditForm(user) {
+  function openEditModal(user) {
     setEditingUser(user);
 
     setForm({
@@ -101,51 +148,78 @@ export default function UsersPage() {
       phone: user.phone || "",
       password: "",
       role: user.role?._id || "",
+      status: user.status || "ACTIVE",
     });
 
+    setModalOpen(true);
     setMessage(null);
-    setShowForm(true);
   }
 
-  function closeForm() {
-    setShowForm(false);
+  function closeModal() {
+    if (saving) return;
+
+    setModalOpen(false);
     setEditingUser(null);
-    setForm(emptyForm);
+    setForm(EMPTY_FORM);
   }
 
-  function updateField(key, value) {
+  function handleChange(event) {
+    const { name, value } = event.target;
+
     setForm((previous) => ({
       ...previous,
-      [key]: value,
+      [name]: value,
     }));
   }
 
-  async function saveUser(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
+    if (!form.name.trim()) {
+      showMessage("error", "Please enter the user's name.");
+      return;
+    }
+
+    if (!form.email.trim()) {
+      showMessage("error", "Please enter an email address.");
+      return;
+    }
+
+    if (!form.role) {
+      showMessage("error", "Please select a role.");
+      return;
+    }
+
+    if (!editingUser && !form.password) {
+      showMessage("error", "Please enter an initial password.");
+      return;
+    }
+
+    setSaving(true);
+    setMessage(null);
+
     try {
-      setSaving(true);
-      setMessage(null);
-
-      const isEditing = Boolean(editingUser);
-
-      const url = isEditing
-        ? `/api/inventory/users/${editingUser._id}`
-        : "/api/inventory/users";
-
       const payload = {
-        name: form.name,
-        email: form.email,
-        phone: form.phone,
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
         role: form.role,
       };
 
-      if (!isEditing) {
+      let url = "/api/inventory/users";
+      let method = "POST";
+
+      if (editingUser) {
+        url = `/api/inventory/users/${editingUser._id}`;
+        method = "PUT";
+
+        payload.status = form.status;
+      } else {
         payload.password = form.password;
       }
 
       const response = await fetch(url, {
-        method: isEditing ? "PUT" : "POST",
+        method,
         headers: {
           "Content-Type": "application/json",
         },
@@ -155,100 +229,90 @@ export default function UsersPage() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Unable to save user.");
+        throw new Error(
+          data.message || "Unable to save user."
+        );
       }
 
-      closeForm();
-      await loadData();
+      setModalOpen(false);
+      setEditingUser(null);
+      setForm(EMPTY_FORM);
 
-      setMessage({
-        type: "success",
-        text: isEditing
-          ? "User updated successfully."
-          : "New user created successfully. They must change their password at first login.",
-      });
+      showMessage(
+        "success",
+        data.message || "User saved successfully."
+      );
+
+      await loadUsers();
     } catch (error) {
-      setMessage({
-        type: "error",
-        text: error.message,
-      });
+      showMessage("error", error.message);
     } finally {
       setSaving(false);
     }
   }
 
-  async function changeStatus(user, status) {
-    const action = status === "ACTIVE" ? "activate" : "deactivate";
-
-    if (!window.confirm(`Are you sure you want to ${action} this user?`)) {
-      return;
-    }
-
-    try {
-      const response = await fetch(`/api/inventory/users/${user._id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ status }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Unable to update account.");
-      }
-
-      await loadData();
-
-      setMessage({
-        type: "success",
-        text: `User ${action}d successfully.`,
-      });
-    } catch (error) {
-      setMessage({
-        type: "error",
-        text: error.message,
-      });
-    }
-  }
-
-  function openResetPassword(user) {
-    setResetUser(user);
-    setResetPassword("");
-    setMessage(null);
-  }
-
-  function closeResetPassword() {
-    setResetUser(null);
-    setResetPassword("");
-  }
-
-  async function handlePasswordReset(event) {
-    event.preventDefault();
-
-    if (!resetUser || !resetPassword) return;
+  async function updateUserStatus(user, status) {
+    const action =
+      status === "ACTIVE" ? "activate" : "deactivate";
 
     if (
       !window.confirm(
-        `Reset the password for ${resetUser.name}? Their existing sessions will be terminated and they must change this password at their next login.`
+        `Are you sure you want to ${action} ${user.name}?`
       )
     ) {
       return;
     }
 
     try {
-      setResetting(true);
-
       const response = await fetch(
-        `/api/inventory/users/${resetUser._id}/password`,
+        `/api/inventory/users/${user._id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to update user status."
+        );
+      }
+
+      showMessage(
+        "success",
+        data.message || "User status updated."
+      );
+
+      await loadUsers();
+    } catch (error) {
+      showMessage("error", error.message);
+    }
+  }
+
+  async function unlockUser(user) {
+    if (
+      !window.confirm(
+        `Are you sure you want to unlock ${user.name}'s account?`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `/api/inventory/users/${user._id}`,
         {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            password: resetPassword,
+            action: "UNLOCK",
           }),
         }
       );
@@ -256,95 +320,39 @@ export default function UsersPage() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Unable to reset password.");
+        throw new Error(
+          data.message || "Unable to unlock user."
+        );
       }
 
-      closeResetPassword();
+      showMessage(
+        "success",
+        data.message || "User account unlocked."
+      );
 
-      await loadData();
-
-      setMessage({
-        type: "success",
-        text: `Password reset successfully for ${resetUser.name}. The user must change it at their next login.`,
-      });
+      await loadUsers();
     } catch (error) {
-      setMessage({
-        type: "error",
-        text: error.message,
-      });
-    } finally {
-      setResetting(false);
+      showMessage("error", error.message);
     }
   }
 
-  async function unlockUser(user) {
-    if (
-      !window.confirm(
-        `Unlock ${user.name}'s account and clear failed login attempts?`
-      )
-    ) {
-      return;
-    }
-
-    try {
-      const response = await fetch(`/api/inventory/users/${user._id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "UNLOCK",
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Unable to unlock account.");
-      }
-
-      await loadData();
-
-      setMessage({
-        type: "success",
-        text: `${user.name}'s account has been unlocked.`,
-      });
-    } catch (error) {
-      setMessage({
-        type: "error",
-        text: error.message,
-      });
-    }
+  function getInitials(name) {
+    return String(name || "U")
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("");
   }
 
-  const filteredUsers = users.filter((user) => {
-    const value = search.toLowerCase();
+  function formatDate(date) {
+    if (!date) return "—";
 
-    return (
-      user.name?.toLowerCase().includes(value) ||
-      user.email?.toLowerCase().includes(value) ||
-      user.phone?.toLowerCase().includes(value) ||
-      user.role?.name?.toLowerCase().includes(value)
-    );
-  });
-
-  const activeUsers = users.filter(
-    (user) => user.status === "ACTIVE"
-  ).length;
-
-  const lockedUsers = users.filter(
-    (user) =>
-      user.status === "LOCKED" ||
-      user.isTemporarilyLocked
-  ).length;
-
-  if (loading) {
-    return (
-      <div className="users-loading">
-        <FaSpinner className="users-spin" />
-        <p>Loading User Management...</p>
-      </div>
-    );
+    return new Date(date).toLocaleDateString("en-PK", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
   }
 
   return (
@@ -352,19 +360,20 @@ export default function UsersPage() {
       <div className="users-heading">
         <div>
           <span className="users-eyebrow">
-            SYSTEM ADMINISTRATION
+            USER MANAGEMENT
           </span>
 
-          <h1>User Management</h1>
+          <h1>Users</h1>
 
           <p>
-            Manage system users, accounts, passwords and assigned roles.
+            Manage employee accounts, access and assigned roles.
           </p>
         </div>
 
         <button
+          type="button"
           className="users-primary-btn"
-          onClick={openCreateForm}
+          onClick={openCreateModal}
         >
           <FaUserPlus />
           Add New User
@@ -373,9 +382,13 @@ export default function UsersPage() {
 
       {message && (
         <div className={`users-message ${message.type}`}>
-          {message.text}
+          <span>{message.text}</span>
 
-          <button onClick={() => setMessage(null)}>
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            aria-label="Close message"
+          >
             <FaTimes />
           </button>
         </div>
@@ -395,7 +408,7 @@ export default function UsersPage() {
 
         <div className="users-summary-card">
           <div className="users-summary-icon active-icon">
-            <FaUserShield />
+            <FaUserCheck />
           </div>
 
           <div>
@@ -410,19 +423,8 @@ export default function UsersPage() {
           </div>
 
           <div>
-            <span>Locked Accounts</span>
-            <strong>{lockedUsers}</strong>
-          </div>
-        </div>
-
-        <div className="users-summary-card">
-          <div className="users-summary-icon">
-            <FaUserPlus />
-          </div>
-
-          <div>
-            <span>Available Roles</span>
-            <strong>{roles.length}</strong>
+            <span>Inactive / Locked</span>
+            <strong>{inactiveUsers}</strong>
           </div>
         </div>
       </div>
@@ -430,15 +432,20 @@ export default function UsersPage() {
       <div className="users-table-card">
         <div className="users-table-heading">
           <div>
-            <h2>Registered Users</h2>
-            <p>View and manage user accounts.</p>
+            <h2>System Users</h2>
+
+            <p>
+              View and manage registered system users.
+            </p>
           </div>
 
           <button
+            type="button"
             className="users-refresh-btn"
-            onClick={loadData}
+            onClick={loadUsers}
+            disabled={loading}
           >
-            <FaSync />
+            <FaSyncAlt className={loading ? "users-spin" : ""} />
             Refresh
           </button>
         </div>
@@ -447,8 +454,8 @@ export default function UsersPage() {
           <FaSearch />
 
           <input
-            type="text"
-            placeholder="Search by name, email, phone or role..."
+            type="search"
+            placeholder="Search name, email, phone or role..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -459,363 +466,304 @@ export default function UsersPage() {
             <thead>
               <tr>
                 <th>User</th>
-                <th>Email</th>
                 <th>Phone</th>
                 <th>Role</th>
                 <th>Status</th>
-                <th>Security</th>
-                <th>Last Login</th>
+                <th>Created</th>
                 <th>Actions</th>
               </tr>
             </thead>
 
             <tbody>
-              {filteredUsers.map((user) => (
-                <tr key={user._id}>
-                  <td>
-                    <div className="users-user-name">
-                      <div className="users-avatar">
-                        {user.name?.charAt(0)?.toUpperCase() || "U"}
-                      </div>
-
-                      <div>
-                        <strong>{user.name}</strong>
-
-                        {user.isSuperAdmin && (
-                          <small>Super Admin</small>
-                        )}
-                      </div>
-                    </div>
+              {filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="users-empty">
+                    {loading
+                      ? "Loading users..."
+                      : "No users found."}
                   </td>
+                </tr>
+              ) : (
+                filteredUsers.map((user) => {
+                  const protectedUser =
+                    user.isSuperAdmin === true;
 
-                  <td>{user.email}</td>
+                  const temporarilyLocked =
+                    user.isTemporarilyLocked === true;
 
-                  <td>{user.phone || "—"}</td>
+                  return (
+                    <tr key={user._id}>
+                      <td>
+                        <div className="users-user-name">
+                          <div className="users-avatar">
+                            {getInitials(user.name)}
+                          </div>
 
-                  <td>{user.role?.name || "No Role"}</td>
+                          <div>
+                            <strong>{user.name}</strong>
 
-                  <td>
-                    <span
-                      className={`users-status ${user.status?.toLowerCase()}`}
-                    >
-                      {user.status}
-                    </span>
-                  </td>
+                            <small>{user.email}</small>
+                          </div>
+                        </div>
+                      </td>
 
-                  <td>
-                    {user.mustChangePassword ? (
-                      <span style={styles.securityWarning}>
-                        <FaExclamationTriangle />
-                        Change Required
-                      </span>
-                    ) : user.isTemporarilyLocked ? (
-                      <span style={styles.securityDanger}>
-                        <FaLock />
-                        Temporarily Locked
-                      </span>
-                    ) : (
-                      <span style={styles.securitySafe}>
-                        <FaCheckCircle />
-                        Secure
-                      </span>
-                    )}
-                  </td>
+                      <td>{user.phone || "—"}</td>
 
-                  <td>
-                    {user.lastLoginAt
-                      ? new Date(user.lastLoginAt).toLocaleString()
-                      : "Never"}
-                  </td>
+                      <td>
+                        {protectedUser
+                          ? "Super Admin"
+                          : user.role?.name || "No Role"}
+                      </td>
 
-                  <td>
-                    <div className="users-actions">
-                      {!user.isSuperAdmin && (
-                        <>
-                          <button
-                            className="users-edit-btn"
-                            title="Edit User"
-                            onClick={() => openEditForm(user)}
-                          >
-                            <FaEdit />
-                          </button>
+                      <td>
+                        <span
+                          className={`users-status ${String(
+                            user.status || "inactive"
+                          ).toLowerCase()}`}
+                        >
+                          {temporarilyLocked
+                            ? "TEMPORARILY LOCKED"
+                            : user.status}
+                        </span>
+                      </td>
 
-                          <button
-                            type="button"
-                            title="Reset Password"
-                            onClick={() => openResetPassword(user)}
-                            style={styles.actionButton}
-                          >
-                            <FaKey />
-                          </button>
+                      <td>{formatDate(user.createdAt)}</td>
 
-                          {(user.isTemporarilyLocked ||
-                            user.status === "LOCKED") && (
+                      <td>
+                        {protectedUser ? (
+                          <span className="users-protected-label">
+                            Protected
+                          </span>
+                        ) : (
+                          <div className="users-actions">
                             <button
                               type="button"
-                              title="Unlock Account"
-                              onClick={() => unlockUser(user)}
-                              style={styles.unlockButton}
+                              className="users-edit-btn"
+                              onClick={() => openEditModal(user)}
+                              title="Edit user"
                             >
-                              <FaUnlock />
+                              <FaEdit />
                             </button>
-                          )}
 
-                          <button
-                            className={
-                              user.status === "ACTIVE"
-                                ? "users-deactivate-btn"
-                                : "users-activate-btn"
-                            }
-                            title={
-                              user.status === "ACTIVE"
-                                ? "Deactivate"
-                                : "Activate"
-                            }
-                            onClick={() =>
-                              changeStatus(
-                                user,
-                                user.status === "ACTIVE"
-                                  ? "INACTIVE"
-                                  : "ACTIVE"
-                              )
-                            }
-                          >
-                            {user.status === "ACTIVE"
-                              ? "Disable"
-                              : "Enable"}
-                          </button>
-                        </>
-                      )}
-
-                      {user.isSuperAdmin && (
-                        <span className="users-protected-label">
-                          Protected
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-
-              {filteredUsers.length === 0 && (
-                <tr>
-                  <td colSpan="8" className="users-empty">
-                    No users found.
-                  </td>
-                </tr>
+                            {temporarilyLocked ||
+                            user.status === "LOCKED" ? (
+                              <button
+                                type="button"
+                                className="users-activate-btn"
+                                onClick={() => unlockUser(user)}
+                                title="Unlock account"
+                              >
+                                <FaUnlock />
+                              </button>
+                            ) : user.status === "ACTIVE" ? (
+                              <button
+                                type="button"
+                                className="users-deactivate-btn"
+                                onClick={() =>
+                                  updateUserStatus(
+                                    user,
+                                    "INACTIVE"
+                                  )
+                                }
+                                title="Deactivate user"
+                              >
+                                <FaLock />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="users-activate-btn"
+                                onClick={() =>
+                                  updateUserStatus(
+                                    user,
+                                    "ACTIVE"
+                                  )
+                                }
+                                title="Activate user"
+                              >
+                                <FaCheck />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {showForm && (
-        <div className="users-modal-overlay">
+      {modalOpen && (
+        <div
+          className="users-modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closeModal();
+            }
+          }}
+        >
           <div className="users-modal">
             <div className="users-modal-heading">
               <div>
                 <h2>
-                  {editingUser ? "Edit User" : "Create New User"}
+                  {editingUser ? "Edit User" : "Create User"}
                 </h2>
 
                 <p>
                   {editingUser
-                    ? "Update user information and role."
-                    : "Create an account for a new system user."}
+                    ? "Update user account information and access."
+                    : "Create a new employee account."}
                 </p>
               </div>
 
-              <button onClick={closeForm}>
+              <button
+                type="button"
+                onClick={closeModal}
+                disabled={saving}
+                aria-label="Close modal"
+              >
                 <FaTimes />
               </button>
             </div>
 
-            <form onSubmit={saveUser}>
+            <form onSubmit={handleSubmit}>
               <div className="users-form-grid">
                 <div className="users-form-field">
-                  <label>Full Name *</label>
+                  <label htmlFor="user-name">Full Name *</label>
 
                   <input
+                    id="user-name"
+                    name="name"
                     type="text"
                     value={form.name}
-                    onChange={(event) =>
-                      updateField("name", event.target.value)
-                    }
+                    onChange={handleChange}
+                    placeholder="Enter full name"
                     required
                   />
                 </div>
 
                 <div className="users-form-field">
-                  <label>Email Address *</label>
+                  <label htmlFor="user-email">Email Address *</label>
 
                   <input
+                    id="user-email"
+                    name="email"
                     type="email"
                     value={form.email}
-                    onChange={(event) =>
-                      updateField("email", event.target.value)
-                    }
+                    onChange={handleChange}
+                    placeholder="name@example.com"
                     required
                   />
                 </div>
 
                 <div className="users-form-field">
-                  <label>Phone Number</label>
+                  <label htmlFor="user-phone">Phone Number</label>
 
                   <input
+                    id="user-phone"
+                    name="phone"
                     type="text"
                     value={form.phone}
-                    onChange={(event) =>
-                      updateField("phone", event.target.value)
-                    }
+                    onChange={handleChange}
+                    placeholder="Enter phone number"
                   />
                 </div>
 
-                {!editingUser && (
-                  <div className="users-form-field">
-                    <label>Initial Password *</label>
-
-                    <input
-                      type="password"
-                      value={form.password}
-                      onChange={(event) =>
-                        updateField("password", event.target.value)
-                      }
-                      minLength={10}
-                      required
-                    />
-
-                    <small>
-                      Minimum 10 characters, including uppercase,
-                      lowercase, number and special character.
-                      The user must change this password at first login.
-                    </small>
-                  </div>
-                )}
-
-                <div className="users-form-field full-width">
-                  <label>Assign Role *</label>
+                <div className="users-form-field">
+                  <label htmlFor="user-role">Assigned Role *</label>
 
                   <select
+                    id="user-role"
+                    name="role"
                     value={form.role}
-                    onChange={(event) =>
-                      updateField("role", event.target.value)
-                    }
+                    onChange={handleChange}
                     required
                   >
-                    <option value="">Select a role</option>
+                    <option value="">Select Role</option>
 
-                    {roles.map((role) => (
+                    {activeRoles.map((role) => (
                       <option key={role._id} value={role._id}>
                         {role.name}
                       </option>
                     ))}
                   </select>
                 </div>
+
+                {!editingUser && (
+                  <div className="users-form-field full-width">
+                    <label htmlFor="user-password">
+                      Initial Password *
+                    </label>
+
+                    <input
+                      id="user-password"
+                      name="password"
+                      type="password"
+                      value={form.password}
+                      onChange={handleChange}
+                      placeholder="Enter initial password"
+                      minLength={10}
+                      required
+                    />
+
+                    <small>
+                      The user will be required to change this
+                      password after their first login.
+                    </small>
+                  </div>
+                )}
+
+                {editingUser && (
+                  <div className="users-form-field full-width">
+                    <label htmlFor="user-status">
+                      Account Status
+                    </label>
+
+                    <select
+                      id="user-status"
+                      name="status"
+                      value={form.status}
+                      onChange={handleChange}
+                    >
+                      <option value="ACTIVE">Active</option>
+                      <option value="INACTIVE">Inactive</option>
+                      <option value="LOCKED">Locked</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="users-modal-footer">
                 <button
                   type="button"
                   className="users-cancel-btn"
-                  onClick={closeForm}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="users-primary-btn"
+                  onClick={closeModal}
                   disabled={saving}
                 >
-                  {saving ? (
-                    <FaSpinner className="users-spin" />
-                  ) : (
-                    <FaSave />
-                  )}
-
-                  {saving ? "Saving..." : "Save User"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {resetUser && (
-        <div className="users-modal-overlay">
-          <div className="users-modal">
-            <div className="users-modal-heading">
-              <div>
-                <h2>Reset User Password</h2>
-
-                <p>
-                  Set a temporary password for {resetUser.name}.
-                </p>
-              </div>
-
-              <button
-                onClick={closeResetPassword}
-                disabled={resetting}
-              >
-                <FaTimes />
-              </button>
-            </div>
-
-            <form onSubmit={handlePasswordReset}>
-              <div style={styles.resetNotice}>
-                <FaExclamationTriangle />
-
-                <span>
-                  All existing sessions for this user will be terminated.
-                  The user must change this temporary password at their
-                  next login.
-                </span>
-              </div>
-
-              <div className="users-form-field">
-                <label>New Temporary Password *</label>
-
-                <input
-                  type="password"
-                  value={resetPassword}
-                  onChange={(event) =>
-                    setResetPassword(event.target.value)
-                  }
-                  placeholder="Enter temporary password"
-                  minLength={10}
-                  maxLength={72}
-                  autoComplete="new-password"
-                  required
-                />
-
-                <small>
-                  Minimum 10 characters, including uppercase,
-                  lowercase, number and special character.
-                </small>
-              </div>
-
-              <div className="users-modal-footer">
-                <button
-                  type="button"
-                  className="users-cancel-btn"
-                  onClick={closeResetPassword}
-                  disabled={resetting}
-                >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
                   className="users-primary-btn"
-                  disabled={resetting}
+                  disabled={saving || activeRoles.length === 0}
                 >
-                  {resetting ? (
-                    <FaSpinner className="users-spin" />
+                  {saving ? (
+                    <>
+                      <FaSpinner className="users-spin" />
+                      Saving...
+                    </>
                   ) : (
-                    <FaKey />
+                    <>
+                      <FaCheck />
+                      {editingUser
+                        ? "Save Changes"
+                        : "Create User"}
+                    </>
                   )}
-
-                  {resetting ? "Resetting..." : "Reset Password"}
                 </button>
               </div>
             </form>
@@ -825,67 +773,3 @@ export default function UsersPage() {
     </div>
   );
 }
-
-const styles = {
-  actionButton: {
-    border: "1px solid #dce5ed",
-    background: "#edf7fc",
-    color: "#087da5",
-    borderRadius: "6px",
-    padding: "8px 10px",
-    cursor: "pointer",
-  },
-
-  unlockButton: {
-    border: "1px solid #b9e5cb",
-    background: "#e9f8ef",
-    color: "#168044",
-    borderRadius: "6px",
-    padding: "8px 10px",
-    cursor: "pointer",
-  },
-
-  securityWarning: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "5px",
-    color: "#b7791f",
-    fontSize: "11px",
-    fontWeight: 700,
-    whiteSpace: "nowrap",
-  },
-
-  securityDanger: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "5px",
-    color: "#c0392b",
-    fontSize: "11px",
-    fontWeight: 700,
-    whiteSpace: "nowrap",
-  },
-
-  securitySafe: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "5px",
-    color: "#168044",
-    fontSize: "11px",
-    fontWeight: 700,
-    whiteSpace: "nowrap",
-  },
-
-  resetNotice: {
-    display: "flex",
-    alignItems: "flex-start",
-    gap: "10px",
-    background: "#fff8e8",
-    color: "#966316",
-    border: "1px solid #f4dfb4",
-    borderRadius: "8px",
-    padding: "13px",
-    fontSize: "12px",
-    lineHeight: 1.6,
-    marginBottom: "20px",
-  },
-};

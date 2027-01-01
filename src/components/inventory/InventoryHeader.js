@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -11,31 +11,10 @@ import {
   FaSignOutAlt,
 } from "react-icons/fa";
 
-export default function InventoryHeader({ onMenuClick }) {
+export default function InventoryHeader({ onMenuClick, user }) {
   const router = useRouter();
 
-  const [user, setUser] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
-
-  useEffect(() => {
-    async function loadUser() {
-      try {
-        const response = await fetch("/api/auth/me", {
-          cache: "no-store",
-        });
-
-        const data = await response.json();
-
-        if (response.ok && data.authenticated) {
-          setUser(data.user);
-        }
-      } catch (error) {
-        console.error("Header user loading error:", error);
-      }
-    }
-
-    loadUser();
-  }, []);
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -60,7 +39,8 @@ export default function InventoryHeader({ onMenuClick }) {
     }
   }
 
-  const userName = user?.name || "Loading...";
+  const userName = user?.name || "User";
+
   const userRole = user?.isSuperAdmin
     ? "Super Admin"
     : user?.role || "User";
@@ -86,6 +66,7 @@ export default function InventoryHeader({ onMenuClick }) {
       <div className="inventory-header-right">
         <div className="inventory-header-search">
           <FaSearch />
+
           <input
             type="text"
             placeholder="Search inventory..."

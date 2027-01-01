@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -235,39 +234,8 @@ const navigationGroups = [
   },
 ];
 
-export default function InventorySidebar() {
+export default function InventorySidebar({ user, onNavigate }) {
   const pathname = usePathname();
-
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadUser() {
-      try {
-        const response = await fetch("/api/auth/me", {
-          cache: "no-store",
-        });
-
-        const data = await response.json();
-
-        if (active && response.ok && data.authenticated) {
-          setUser(data.user);
-        }
-      } catch (error) {
-        console.error("Sidebar user loading error:", error);
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    loadUser();
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   function hasPermission(resource, action = "view") {
     if (!user) return false;
@@ -299,7 +267,7 @@ export default function InventorySidebar() {
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
-  if (loading || !user) {
+  if (!user) {
     return (
       <aside className="inventory-sidebar">
         <div className="inventory-sidebar-brand">
@@ -358,11 +326,15 @@ export default function InventorySidebar() {
                   <Link
                     href={item.href}
                     key={item.href}
+                    title={item.name}
+                    aria-label={item.name}
+                    onClick={onNavigate}
                     className={`inventory-nav-link ${
                       active ? "active" : ""
                     }`}
                   >
                     <Icon className="inventory-nav-icon" />
+
                     <span>{item.name}</span>
                   </Link>
                 );

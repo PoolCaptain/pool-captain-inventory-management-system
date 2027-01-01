@@ -469,7 +469,7 @@ export async function GET(request) {
     switch (report) {
       case "summary":
         data = {
-          totalProducts: uniqueProducts.size,
+          totalProducts: await Product.countDocuments({}),
           totalWarehouses: uniqueWarehouses.size,
           totalQuantity,
           totalReserved,

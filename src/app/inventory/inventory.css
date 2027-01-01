@@ -20,6 +20,7 @@
   font-family: Arial, Helvetica, sans-serif;
 }
 
+
 /* =========================================================
    SIDEBAR
 ========================================================= */
@@ -34,14 +35,27 @@
   position: sticky;
   top: 0;
   z-index: 1000;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition:
+    width 0.3s ease,
+    min-width 0.3s ease;
 }
 
 .inventory-sidebar {
-  width: 100%;
+  width: 265px;
+  min-width: 265px;
   height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* DESKTOP HIDE */
+
+.inventory-sidebar-wrapper.desktop-sidebar-collapsed {
+  width: 0;
+  min-width: 0;
 }
 
 /* SIDEBAR BRAND */
@@ -94,6 +108,7 @@
 .inventory-sidebar-navigation {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 15px 12px;
 }
 
@@ -117,6 +132,7 @@
   letter-spacing: 1.2px;
   padding: 0 12px;
   margin: 10px 0;
+  white-space: nowrap;
 }
 
 .inventory-nav-link {
@@ -132,6 +148,7 @@
   font-weight: 500;
   margin-bottom: 3px;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .inventory-nav-icon {
@@ -171,7 +188,6 @@
   color: #92a9bd;
   font-size: 10px;
 }
-
 /* =========================================================
    MAIN CONTENT
 ========================================================= */
@@ -219,17 +235,24 @@
   color: var(--muted);
   font-size: 10px;
 }
-
 .inventory-menu-button {
-  display: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   background: transparent;
-  font-size: 20px;
+  font-size: 19px;
   color: var(--navy);
   cursor: pointer;
-  padding: 7px;
+  padding: 9px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  transition: 0.2s ease;
 }
-
+.inventory-menu-button:hover {
+  background: var(--blue-light);
+  color: var(--blue);
+}
 /* HEADER SEARCH */
 
 .inventory-header-search {
@@ -684,7 +707,56 @@
    RESPONSIVE - TABLETS
 ========================================================= */
 
-@media (max-width: 1200px) {
+/* =========================================================
+   RESPONSIVE - TABLETS
+========================================================= */
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  .inventory-sidebar-wrapper {
+    width: 76px;
+    min-width: 76px;
+  }
+
+  .inventory-sidebar-wrapper.desktop-sidebar-collapsed {
+    width: 0;
+    min-width: 0;
+  }
+
+  .inventory-sidebar {
+    width: 76px;
+    min-width: 76px;
+  }
+
+  .inventory-sidebar-brand {
+    justify-content: center;
+    padding: 15px 10px;
+  }
+
+  .inventory-brand-text,
+  .inventory-nav-heading,
+  .inventory-nav-link span,
+  .inventory-sidebar-footer {
+    display: none;
+  }
+
+  .inventory-sidebar-navigation {
+    padding: 15px 10px;
+  }
+
+  .inventory-nav-group {
+    margin-bottom: 16px;
+  }
+
+  .inventory-nav-link {
+    justify-content: center;
+    padding: 12px 8px;
+    min-height: 44px;
+  }
+
+  .inventory-nav-icon {
+    font-size: 17px;
+  }
+
   .inventory-statistics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -698,6 +770,159 @@
   }
 }
 
+/* =========================================================
+   RESPONSIVE - MOBILE NAVIGATION
+========================================================= */
+
+@media (max-width: 900px) {
+  .inventory-sidebar-wrapper {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 265px;
+    min-width: 265px;
+    height: 100vh;
+    height: 100dvh;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: 1001;
+  }
+
+  .inventory-sidebar-wrapper.sidebar-open {
+    transform: translateX(0);
+  }
+
+  .inventory-sidebar {
+    width: 265px;
+    min-width: 265px;
+  }
+
+  .inventory-sidebar-wrapper.desktop-sidebar-collapsed {
+    width: 265px;
+    min-width: 265px;
+  }
+
+  .inventory-sidebar-wrapper .inventory-brand-text,
+  .inventory-sidebar-wrapper .inventory-nav-heading,
+  .inventory-sidebar-wrapper .inventory-nav-link span,
+  .inventory-sidebar-wrapper .inventory-sidebar-footer {
+    display: flex;
+  }
+
+  .inventory-sidebar-wrapper .inventory-nav-heading {
+    display: block;
+  }
+
+  .inventory-sidebar-wrapper .inventory-nav-link span {
+    display: inline;
+  }
+
+  .inventory-sidebar-wrapper .inventory-nav-link {
+    justify-content: flex-start;
+  }
+
+  .inventory-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 999;
+    animation: inventoryOverlayFade 0.2s ease;
+  }
+
+  .inventory-content {
+    padding: 22px;
+  }
+
+  .inventory-header {
+    padding: 0 20px;
+  }
+}
+
+@keyframes inventoryOverlayFade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE - SMALL MOBILE
+========================================================= */
+
+@media (max-width: 600px) {
+  .inventory-header {
+    height: 65px;
+    min-height: 65px;
+    padding: 0 15px;
+    gap: 10px;
+  }
+
+  .inventory-header-left,
+  .inventory-header-right {
+    gap: 10px;
+  }
+
+  .inventory-header-title h1 {
+    font-size: 13px;
+  }
+
+  .inventory-header-title span {
+    font-size: 9px;
+  }
+
+  .inventory-header-search {
+    display: none;
+  }
+
+  .inventory-header-profile {
+    padding-left: 8px;
+  }
+
+  .inventory-header-profile div {
+    display: none;
+  }
+
+  .inventory-header-profile > svg {
+    font-size: 28px;
+  }
+
+  .inventory-content {
+    padding: 17px;
+  }
+
+  .inventory-statistics {
+    grid-template-columns: 1fr;
+  }
+
+  .inventory-movement-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .inventory-category-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inventory-page-title {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .dashboard-date {
+    display: none;
+  }
+
+  .inventory-page-title h1 {
+    font-size: 22px;
+  }
+
+  .inventory-section-heading {
+    align-items: flex-start;
+  }
+}
 /* =========================================================
    RESPONSIVE - MOBILE NAVIGATION
 ========================================================= */
