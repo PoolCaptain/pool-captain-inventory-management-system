@@ -1,18 +1,19 @@
-import Category from "@/models/inventory/Category";
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 
-import Series from "@/models/inventory/Series";
-import Product from "@/models/inventory/Product";
-import InventoryBalance from "@/models/inventory/InventoryBalance";
 import connectInventoryDB from "@/lib/inventory/mongodb";
 import { requirePermission } from "@/lib/auth/authorization";
+
+import Product from "@/models/inventory/Product";
+import Category from "@/models/inventory/Category";
+import Series from "@/models/inventory/Series";
+import Brand from "@/models/inventory/Brand";
+import Warehouse from "@/models/inventory/Warehouse";
+import InventoryBalance from "@/models/inventory/InventoryBalance";
 
 import {
   createSignedProductImageUrl,
 } from "@/lib/inventory/product-images";
-
-
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,8 +71,6 @@ export async function GET(request) {
         );
       }
 
-      // Fetch only direct children instead of every category.
-
       const children = await Category.find({
         parentCategory: parentCategoryId,
         status: "ACTIVE",
@@ -86,9 +85,6 @@ export async function GET(request) {
           categories: [],
         });
       }
-
-      // The category hierarchy supports direct subcategories.
-      // Keep a mapping from product category to its direct child.
 
       const categoryToChildMap = new Map();
 
@@ -247,10 +243,6 @@ export async function GET(request) {
 
     let selectedCategories = [category];
     let categoryIds = [category._id];
-
-    // A subcategory cannot have further children in the
-    // current category hierarchy, so skip the all-category
-    // query when browsing a subcategory.
 
     if (!category.parentCategory) {
       const children = await Category.find({
